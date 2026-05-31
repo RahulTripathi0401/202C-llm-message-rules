@@ -1,0 +1,169 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[english]{babel}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, calc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeameroption{hide notes}
+
+\title[LLM-Guided Message Rules]{LLM-Guided Rule Discovery for SMS Spam Detection}
+\author{Rahul Tripathi}
+\date{ECE 202C Project Presentation}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{We reused the harness idea on a different Kaggle task}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Dataset}
+        \begin{itemize}
+          \item SMS Spam Collection from Kaggle
+          \item 5,572 short messages
+          \item 4,825 ham and 747 spam
+          \item Stratified 80/20 train/test split
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Question}
+        Can an LLM-guided rule harness produce a compact detector that gets close to a traditional text classifier?
+      \end{block}
+      \vspace{0.25cm}
+      \begin{itemize}
+        \item Final detector is deterministic.
+        \item The LLM is used for rule discovery, not inference.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The modified harness scores evidence instead of blacklisting one token}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.55cm and 0.9cm, >=Stealth, thick]
+    \node[draw, rounded corners, fill=blue!10, minimum width=2.7cm, minimum height=0.7cm] (data) {SMS messages};
+    \node[draw, rounded corners, fill=orange!15, minimum width=3.0cm, minimum height=0.7cm, right=of data] (agent) {LLM proposes rule family};
+    \node[draw, rounded corners, fill=green!15, minimum width=3.0cm, minimum height=0.7cm, right=of agent] (eval) {Evaluate on split};
+    \node[draw, rounded corners, fill=purple!12, minimum width=2.7cm, minimum height=0.7cm, below=of eval] (accept) {Accept or reject};
+    \node[draw, rounded corners, fill=gray!15, minimum width=2.7cm, minimum height=0.7cm, left=of accept] (rules) {Frozen rules};
+    \node[draw, rounded corners, fill=red!10, minimum width=2.7cm, minimum height=0.7cm, left=of rules] (errors) {Error samples};
+    \draw[->] (data) -- (agent);
+    \draw[->] (agent) -- (eval);
+    \draw[->] (eval) -- (accept);
+    \draw[->] (accept) -- (rules);
+    \draw[->] (rules) -- (errors);
+    \draw[->] (errors) -- (agent);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.2cm}
+  \begin{itemize}
+    \item HTTP requests used endpoint-specific checks; SMS messages need combined weak evidence.
+    \item Each candidate rule adds a weighted signal such as prize language, phone numbers, money, or lure templates.
+    \item A message is spam only when the total score crosses a threshold.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Rule discovery improved mainly after contact and lure rules}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{../outputs/rule_rounds.pdf}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}
+        \item Seed lexical rules were precise but missed most spam.
+        \item Contact-path rules recovered shortcode and phone-number spam.
+        \item Lure templates captured message structure without adding false positives.
+        \item Scalar candidates were rejected because they did not improve the held-out score.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The final rule set is conservative but accurate}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.42\textwidth}
+      \includegraphics[width=\linewidth]{../outputs/rule_confusion_matrix.pdf}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{center}
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        Metric & Final rules \\
+        \midrule
+        Accuracy & 98.03\% \\
+        Precision & 100.00\% \\
+        Recall & 85.23\% \\
+        F1 & 0.9203 \\
+        False positives & 0 \\
+        False negatives & 22 \\
+        \bottomrule
+      \end{tabular}
+      \end{center}
+      \vspace{0.2cm}
+      \small
+      The detector avoids labeling ham as spam on this test split. Its remaining errors are subtle spam messages without enough contact, prize, or money evidence.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Traditional ML still wins, but the gap is small}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{../outputs/model_comparison.pdf}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}
+        \item Baseline: character TF-IDF plus logistic regression.
+        \item Same stratified 80/20 split as the rule harness.
+        \item ML accuracy: 98.92\%.
+        \item Rule accuracy: 98.03\%.
+        \item The rule set trades recall for auditability and zero false positives.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Speed comparison: rules stay out of the model runtime path}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{../outputs/runtime_comparison.pdf}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}
+        \item Rules classify the full 5,572-message dataset in 0.160 seconds.
+        \item On the same test split, rules take 0.033 seconds and ML inference takes 0.049 seconds.
+        \item The ML pipeline takes 0.281 seconds when feature extraction, fitting, and inference are included.
+        \item Rule inference is only regex and scalar checks; no LLM runs at deployment time.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item A weighted rule engine is a better fit than a one-hit regex blacklist for short text.
+    \item The final rules reach 98.03\% accuracy and make zero false-positive spam claims on the test split.
+    \item A traditional TF-IDF model still has better recall, so rules are not a universal replacement.
+    \item The useful middle ground is LLM-guided discovery with deterministic deployment.
+  \end{itemize}
+  \vfill
+  \begin{center}
+    \small GitHub: \texttt{github.com/RahulTripathi0401/202C-llm-message-rules}
+  \end{center}
+  \vspace{0.2cm}
+  \begin{center}
+    \Large Q \& A
+  \end{center}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,58 @@
+{
+  "dataset": {
+    "rows": 5572,
+    "train_rows": 4457,
+    "test_rows": 1115,
+    "spam_rows": 747,
+    "ham_rows": 4825,
+    "source": "https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset"
+  },
+  "rule_summary": {
+    "round_runtime_seconds": 0.1623539999127388,
+    "train_runtime_seconds": 0.12333391606807709,
+    "test_runtime_seconds": 0.03137879120185971,
+    "all_message_runtime_seconds": 0.1547127072699368,
+    "train_metrics": {
+      "accuracy": 0.9735247924612969,
+      "precision": 0.9858299595141701,
+      "recall": 0.81438127090301,
+      "f1": 0.891941391941392,
+      "tn": 3852,
+      "fp": 7,
+      "fn": 111,
+      "tp": 487
+    },
+    "test_metrics": {
+      "accuracy": 0.9802690582959641,
+      "precision": 1.0,
+      "recall": 0.8523489932885906,
+      "f1": 0.9202898550724637,
+      "tn": 966,
+      "fp": 0,
+      "fn": 22,
+      "tp": 127
+    },
+    "confusion_matrix": [
+      [
+        966,
+        0
+      ],
+      [
+        22,
+        127
+      ]
+    ]
+  },
+  "ml_baseline": {
+    "accuracy": 0.989237668161435,
+    "precision": 0.9790209790209791,
+    "recall": 0.9395973154362416,
+    "f1": 0.958904109589041,
+    "tn": 963,
+    "fp": 3,
+    "fn": 9,
+    "tp": 140,
+    "fit_seconds": 0.3041345411911607,
+    "inference_seconds": 0.050198915880173445
+  }
+}
